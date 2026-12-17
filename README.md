@@ -27,7 +27,7 @@ I used the [baseline account and group inventory](P2-01-Access-Review-Baseline.p
 |---|---|---|
 | **AR-01 · Emma** | [Extra HR group membership](P2-02-Emma-Stale-HR-Membership.png) · [HR access observed](P2-03-Emma-HR-Access-Before-Fix.png) | [HR access denied](P2-04-Emma-HR-Access-After-Fix.png) · [Finance access retained](P2-05-Emma-Finance-Access-Retained.png) |
 | **AR-02 · Olivia** | [Approved HR access at baseline](P2-06-Olivia-HR-Access-Baseline.png) · [Access denied after group removal](P2-07-Olivia-HR-Access-Missing.png) | [HR access restored](P2-08-Olivia-HR-Access-Restored.png) |
-| **AR-03 · Liam** | [Account active](P2-09-Liam-Leaver-Account-Active.png) | [Account disabled in AD](P2-10-Liam-Leaver-Account-Disabled.png) · [Test account identity](P2-11a-Liam-SignIn-Identity.png) · [Sign-in blocked](P2-11b-Liam-SignIn-Blocked.png) |
+| **AR-03 · Liam** | [Account active](P2-09-Liam-Leaver-Account-Active.png) | [Account disabled in AD](P2-10-Liam-Leaver-Account-Disabled.png) · [Test account identity](P2-11a-Liam-SIgnIn-Identity.png) · [Sign-in blocked](P2-11b-Liam-SignIn-Blocked.png) |
 
 ## Test Scope
 
