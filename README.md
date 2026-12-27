@@ -1,34 +1,57 @@
-# Active Directory User Access Review & Remediation Lab
+# Active Directory Access Review and Remediation Lab
 
-Reviewed three simulated access issues in a Windows Active Directory lab. Compared current access with an approved baseline, corrected each discrepancy, and verified the outcomes from a domain-joined Windows client.
+Windows gave Emma Wilson and Olivia Brown the same “Access denied” message when they tried to open the HR share. For Emma, that was the result I wanted after her transfer to Finance. For Olivia, who still worked in HR, it was the problem I needed to fix.
 
-This project builds on the [Active Directory Identity & Access Management Lab](https://github.com/TEKKKKK/active-directory-iam-lab), where I configured 15 fictional employee accounts and group-based SMB access for HR, Finance, and IT.
+| Emma after I removed her old access | Olivia before I restored her access |
+|---|---|
+| ![Windows denies Emma access to HR after her transfer](P2-04-Emma-HR-Access-After-Fix.png) | ![Windows denies Olivia access to her own department’s share](P2-07-Olivia-HR-Access-Missing.png) |
 
-## Environment and Review Criteria
+## How I decided who should have access
 
-- **DC01** — Windows Server 2025 with Active Directory Domain Services and departmental SMB shares
-- **CLIENT01** — Domain-joined Windows 11 Enterprise client
-- **Tools** — PowerShell, Active Directory, and Windows File Explorer
-- **Review criteria** — Active employees should belong to their approved department group. Former employees should have disabled accounts and no department group memberships.
+I used the 15 fictional employees from my [Active Directory IAM lab](https://github.com/TEKKKKK/active-directory-iam-lab). I deliberately introduced three discrepancies, then checked each one against the employee’s role or departure status.
 
-I used the [baseline account and group inventory](P2-01-Access-Review-Baseline.png) as the comparison point. Each discrepancy was deliberately introduced in the lab for testing.
+Before changing anything, I saved a [PowerShell inventory of accounts and department groups](P2-01-Access-Review-Baseline.png). I used `Get-ADUser` to list each account’s enabled status, department and direct membership in the HR, Finance and IT groups. The lab assignments defined what each person should have. The inventory gave me a record of what was configured.
 
-## Audit Results
+| Case | Expected access | Discrepancy | Result after the change |
+|---|---|---|---|
+| AR-01 · Emma Wilson | Finance only | Could still open HR | HR denied, Finance retained |
+| AR-02 · Olivia Brown | HR | Could no longer open HR | HR restored |
+| AR-03 · Liam Carter | Account disabled, no department groups | Account enabled | Account disabled, new online sign-in blocked |
 
-| ID | Expected state | Finding | Remediation | Verification |
-|---|---|---|---|---|
-| **AR-01 · Access retained after transfer** | Emma Wilson should have Finance access only. | Emma retained `GG_HR_Users` after transferring to Finance and could view the HR share. | Removed her HR group membership and retained her Finance membership. | After a fresh sign-in, HR access was denied and Finance access still worked. |
-| **AR-02 · Approved access missing** | Olivia Brown should have HR access through `GG_HR_Users`. | Olivia was missing HR group membership and could not open the HR share. | Restored her membership in `GG_HR_Users`. | After a fresh sign-in, Olivia could open the HR share again. |
-| **AR-03 · Former employee account active** | Liam Carter’s account should be disabled. | Active Directory reported `Enabled: True` for the simulated former employee. | Disabled the account in Active Directory. | Active Directory reported `Enabled: False`, and CLIENT01 blocked a new sign-in attempt. |
+I made the changes on DC01, a Windows Server 2025 domain controller that also hosted the SMB shares. I tested the results on CLIENT01, a domain-joined Windows 11 workstation.
 
-## Evidence
+## AR-01 · Emma had access to two departments
 
-| Case | Before remediation | After remediation |
-|---|---|---|
-| **AR-01 · Emma** | [Extra HR group membership](P2-02-Emma-Stale-HR-Membership.png) · [HR access observed](P2-03-Emma-HR-Access-Before-Fix.png) | [HR access denied](P2-04-Emma-HR-Access-After-Fix.png) · [Finance access retained](P2-05-Emma-Finance-Access-Retained.png) |
-| **AR-02 · Olivia** | [Approved HR access at baseline](P2-06-Olivia-HR-Access-Baseline.png) · [Access denied after group removal](P2-07-Olivia-HR-Access-Missing.png) | [HR access restored](P2-08-Olivia-HR-Access-Restored.png) |
-| **AR-03 · Liam** | [Account active](P2-09-Liam-Leaver-Account-Active.png) | [Account disabled in AD](P2-10-Liam-Leaver-Account-Disabled.png) · [Test account identity](P2-11a-Liam-SIgnIn-Identity.png) · [Sign-in blocked](P2-11b-Liam-SignIn-Blocked.png) |
+To simulate a missed step during a transfer, I added Emma back to `GG_HR_Users` while she was in Finance. I used this query to check both groups together.
 
-## Test Scope
+```powershell
+Get-ADPrincipalGroupMembership -Identity "emma.wilson" |
+    Where-Object { $_.SamAccountName -in "GG_HR_Users", "GG_Finance_Users" } |
+    Format-Table SamAccountName, GroupScope -AutoSize
+```
 
-The review covered three simulated findings and representative client tests. The offboarding test verified a new online sign-in after account deactivation. Existing sessions and cached offline sign-in were outside the test scope.
+[Both groups appeared in the output](P2-02-Emma-Stale-HR-Membership.png). On CLIENT01, Emma could [open the HR share](P2-03-Emma-HR-Access-Before-Fix.png). That second check showed what the extra membership actually gave her.
+
+I removed only `GG_HR_Users` and signed back in as Emma. Windows denied access to `\\DC01\HR`. I then [opened Finance as Emma](P2-05-Emma-Finance-Access-Retained.png) to make sure I hadn’t taken away access she still needed.
+
+## AR-02 · Olivia lost access she needed
+
+I [confirmed that Olivia could open HR](P2-06-Olivia-HR-Access-Baseline.png) before I removed her from `GG_HR_Users`. Once she lost that membership, she could no longer open the same share.
+
+I restored her HR membership, signed in again and [opened the HR share as Olivia](P2-08-Olivia-HR-Access-Restored.png). I left the shared folder permissions alone. Changing them would have affected other users when the discrepancy was specific to Olivia’s account.
+
+## AR-03 · Liam’s account was active without a department group
+
+Liam’s row in the baseline had a blank department and no listed department group. I re-enabled his account to simulate an offboarding error. A review limited to department groups would have missed it.
+
+| After I introduced the error | After I disabled the account |
+|---|---|
+| ![PowerShell shows liam.carter enabled](P2-09-Liam-Leaver-Account-Active.png) | ![PowerShell shows liam.carter disabled](P2-10-Liam-Leaver-Account-Disabled.png) |
+
+I checked `Enabled` with `Get-ADUser`, then [confirmed the username on CLIENT01](P2-11a-Liam-SIgnIn-Identity.png) and [verified that Windows blocked a new sign-in](P2-11b-Liam-SignIn-Blocked.png) while DC01 was online. I didn’t test existing sessions or cached offline sign-ins.
+
+## What I’d check in the next review
+
+I’d keep account status in the review even for people with no department groups. For transfers, I’d record two results side by side: whether the old share is blocked and whether the new one still opens. That would make it easier to spot a fix that accidentally removed both.
+
+These client checks covered three test accounts. Opening a share showed whether the user could browse it. It didn’t tell me which files anyone had read. In my [Wazuh monitoring lab](https://github.com/TEKKKKK/ad-security-monitoring-wazuh-lab), I followed Emma’s group changes in the domain controller’s security log to see who made them and how long the membership lasted.
