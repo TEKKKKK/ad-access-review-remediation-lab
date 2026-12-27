@@ -1,6 +1,6 @@
 # Active Directory Access Review and Remediation Lab
 
-Windows gave Emma Wilson and Olivia Brown the same “Access denied” message when they tried to open the HR share. For Emma, that was the result I wanted after her transfer to Finance. For Olivia, who still worked in HR, it was the problem I needed to fix.
+Windows gave Emma Wilson and Olivia Brown the same permission error when they tried to open the HR share. For Emma, that was the result I wanted after her transfer to Finance. For Olivia, who still worked in HR, it was the problem I needed to fix.
 
 | Emma after I removed her old access | Olivia before I restored her access |
 |---|---|
